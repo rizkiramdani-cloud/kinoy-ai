@@ -31,10 +31,8 @@ jobs:
             exit 1
           fi
 
-          # Terima lisensi (broken pipe dari 'yes' diabaikan)
           yes | "$SDKMANAGER" --licenses > /dev/null 2>&1
 
-          # Install paket; exit code dicek manual
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
           STATUS=$?
           if [ $STATUS -ne 0 ]; then
@@ -46,6 +44,28 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
+      - name: Fix JVM target
+        working-directory: extracted/KinoyAI_Stage1
+        run: |
+          python3 - <<'EOF'
+          p = "app/build.gradle.kts"
+          s = open(p).read()
+          if "jvmTarget" not in s:
+              block = (
+                  "    compileOptions {\n"
+                  "        sourceCompatibility = JavaVersion.VERSION_17\n"
+                  "        targetCompatibility = JavaVersion.VERSION_17\n"
+                  "    }\n\n"
+                  "    kotlinOptions {\n"
+                  "        jvmTarget = \"17\"\n"
+                  "    }\n\n"
+                  "    buildFeatures {"
+              )
+              s = s.replace("    buildFeatures {", block, 1)
+              open(p, "w").write(s)
+          EOF
+          head -40 app/build.gradle.kts
 
       - name: Build APK
         working-directory: extracted/KinoyAI_Stage1
