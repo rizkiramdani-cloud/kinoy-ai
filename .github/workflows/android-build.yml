@@ -21,6 +21,22 @@ jobs:
           unzip -q "$ZIP" -d extracted
           ls extracted
 
+      - name: Perbaiki parameter SettingsPage
+        working-directory: extracted/KinoyAI_Stage1
+        run: |
+          python3 - <<'EOF'
+          import re
+          p = "app/src/main/java/com/kinoy/ai/MainActivity.kt"
+          s = open(p).read()
+          new, n = re.subn(
+              r"(onDarkModeChange = \{ darkMode = it \},\s*card = card,\s*)primaryText = primaryText,\s*secondaryText = secondaryText,",
+              r"\1primary = primaryText, secondary = secondaryText,",
+              s,
+          )
+          print("Diganti:", n)
+          open(p, "w").write(new)
+          EOF
+
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
@@ -65,9 +81,6 @@ jobs:
             echo "=== ERROR KOTLIN / BUILD ==="
             echo "=============================="
             grep -E "^e: |error:|What went wrong" -A4 build.log | head -60
-            echo "=============================="
-            echo "=== 25 BARIS TERAKHIR LOG ==="
-            tail -n 25 build.log
             exit 1
           }
           tail -n 5 build.log
