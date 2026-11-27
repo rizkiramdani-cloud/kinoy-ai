@@ -56,11 +56,21 @@ jobs:
           sed -i '/^org.gradle.jvmargs/d' gradle.properties
           echo "org.gradle.jvmargs=-Xmx4096m -Dfile.encoding=UTF-8" >> gradle.properties
           echo "kotlin.daemon.jvmargs=-Xmx3072m" >> gradle.properties
-          cat gradle.properties
 
       - name: Build APK
         working-directory: extracted/KinoyAI_Stage1
-        run: gradle assembleDebug --stacktrace
+        run: |
+          gradle assembleDebug --console=plain > build.log 2>&1 || {
+            echo "=============================="
+            echo "=== ERROR KOTLIN / BUILD ==="
+            echo "=============================="
+            grep -E "^e: |error:|What went wrong" -A4 build.log | head -60
+            echo "=============================="
+            echo "=== 25 BARIS TERAKHIR LOG ==="
+            tail -n 25 build.log
+            exit 1
+          }
+          tail -n 5 build.log
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
