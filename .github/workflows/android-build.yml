@@ -1,4 +1,3 @@
-
 name: Build Kinoy AI APK
 
 on:
@@ -24,15 +23,24 @@ jobs:
           java-version: '17'
 
       - name: Install Android SDK packages
-        shell: bash
+        shell: bash {0}
         run: |
           SDKMANAGER="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           if [ -z "$SDKMANAGER" ]; then
             echo "sdkmanager not found"
             exit 1
           fi
-          yes | "$SDKMANAGER" --licenses
+
+          # Terima lisensi (broken pipe dari 'yes' diabaikan)
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1
+
+          # Install paket; exit code dicek manual
           "$SDKMANAGER" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          STATUS=$?
+          if [ $STATUS -ne 0 ]; then
+            echo "Instalasi SDK gagal dengan kode $STATUS"
+            exit $STATUS
+          fi
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -48,4 +56,3 @@ jobs:
         with:
           name: Kinoy-AI-APK
           path: extracted/KinoyAI_Stage1/app/build/outputs/apk/debug/app-debug.apk
-          
